@@ -3,13 +3,12 @@
 **Why do shoppers abandon their carts, and how can a multi-category online
 store win them back?**
 
-An end-to-end analysis of ~2 months of e-commerce clickstream data
-(Oct–Nov 2019), from defining the problem to sizing the revenue at stake
+An end-to-end analysis of **110M e-commerce events**, from defining the problem to sizing the revenue at stake
 and recommending what to fix first.
 
 ## Status
 
-🚧 In progress: Phase 1 (Ask) ✅ complete · Phase 2 (Prepare) next
+🚧 In progress: Phase 1 (Ask) ✅ · Phase 2 (Prepare) ✅ · Phase 3 (Process) next
 
 ## Business problem
 
@@ -48,7 +47,7 @@ This project follows the Data Analysis Lifecycle:
 | Phase      | Status | Output                                                                        |
 | ---------- | ------ | ----------------------------------------------------------------------------- |
 | 1. Ask     | ✅     | [Project brief](docs/project_brief.md) · [Decision log](docs/decision_log.md) |
-| 2. Prepare | ⏳     | Data loaded into PostgreSQL, data dictionary                                  |
+| 2. Prepare | ✅     | [Data dictionary](docs/data_dictionary.md) · [Loader](src/) dictionary        |
 | 3. Process | ⏳     | Data quality checks, cleaned tables                                           |
 | 4. Analyze | ⏳     | SQL analysis, Python notebooks                                                |
 | 5. Share   | ⏳     | Power BI dashboard                                                            |

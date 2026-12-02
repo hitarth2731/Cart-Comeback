@@ -115,7 +115,7 @@ See `decision_log.md`, entry #1.
 - **Why** a shopper abandoned. There is no checkout-step, shipping-cost,
   payment-failure or survey data, so causes are **inferred from patterns, not proven**.
 - There is no remove-from-cart event, so a cart emptied before leaving
-  cannot be detected. _(To be confirmed in Phase 2.)_
+  cannot be detected. _(Confirmed in Phase 2.)_
 - "New vs. returning" can only be judged **within the two-month window**;
   a customer's history before October 2019 is unknown.
 - No device, traffic source, location or demographic data.
