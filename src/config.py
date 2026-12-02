@@ -8,6 +8,6 @@ picks up automatically when connecting.
 from pathlib import Path
 from dotenv import load_dotenv
 
-PROJECT_ROOT = Path(__file__).parent.parent
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
 RAW_DATA_DIR = PROJECT_ROOT / "data" / "raw"
 load_dotenv(PROJECT_ROOT / ".env")
