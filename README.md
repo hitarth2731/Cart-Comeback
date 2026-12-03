@@ -47,7 +47,7 @@ This project follows the Data Analysis Lifecycle:
 | Phase      | Status | Output                                                                        |
 | ---------- | ------ | ----------------------------------------------------------------------------- |
 | 1. Ask     | ✅     | [Project brief](docs/project_brief.md) · [Decision log](docs/decision_log.md) |
-| 2. Prepare | ✅     | [Data dictionary](docs/data_dictionary.md) · [Loader](src/) dictionary        |
+| 2. Prepare | ✅     | [Data dictionary](docs/data_dictionary.md) · [Loader](src/)        |
 | 3. Process | ⏳     | Data quality checks, cleaned tables                                           |
 | 4. Analyze | ⏳     | SQL analysis, Python notebooks                                                |
 | 5. Share   | ⏳     | Power BI dashboard                                                            |
