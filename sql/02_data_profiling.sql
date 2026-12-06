@@ -162,3 +162,90 @@ FROM raw.events
 WHERE pg_input_is_valid(price, 'numeric')
 GROUP BY event_type
 ORDER BY event_type;
+-- ---------------------------------------------------------------------
+-- 6. Drill-downs: follow-up questions raised by Sections 1-5.
+-- Section 2 found 0 invalid prices, so price::NUMERIC is safe from here on.
+-- ---------------------------------------------------------------------
+-- 6A. Zero prices by event type
+--     Zero-price purchases would distort revenue; zero-price views matter less.
+SELECT event_type,
+    COUNT(*) AS events,
+    COUNT(*) FILTER (
+        WHERE price::NUMERIC = 0
+    ) AS zero_price_events,
+    ROUND(
+        100.0 * COUNT(*) FILTER (
+            WHERE price::NUMERIC = 0
+        ) / COUNT(*),
+        2
+    ) AS pct_zero_price
+FROM raw.events
+GROUP BY event_type
+ORDER BY event_type;
+-- 6B. Duplicate rows by event type
+--     Duplicated purchases inflate conversion and revenue.
+--     Heavy: same grouping as Section 3 (5-15 minutes).
+SELECT event_type,
+    COUNT(*) AS duplicate_groups,
+    SUM(copies - 1) AS extra_rows,
+    MAX(copies) AS max_copies
+FROM (
+        SELECT event_type,
+            COUNT(*) AS copies
+        FROM raw.events
+        GROUP BY event_time,
+            event_type,
+            product_id,
+            category_id,
+            category_code,
+            brand,
+            price,
+            user_id,
+            user_session
+        HAVING COUNT(*) > 1
+    ) d
+GROUP BY event_type
+ORDER BY extra_rows DESC;
+-- 6C. The rows with no session
+--     Sessions are the analysis grain, so these rows can't be assigned to one.
+SELECT event_time,
+    event_type,
+    user_id,
+    product_id,
+    price,
+    source_file
+FROM raw.events
+WHERE user_session IS NULL
+    OR user_session = ''
+ORDER BY event_time;
+-- 6D. Category names: how many category IDs never have a code,
+--     and could missing codes be filled in from the same category_id?
+WITH per_category AS (
+    SELECT category_id,
+        COUNT(*) AS events,
+        COUNT(category_code) AS events_with_code,
+        -- counts non-NULL only
+        COUNT(DISTINCT category_code) AS distinct_codes
+    FROM raw.events
+    GROUP BY category_id
+)
+SELECT COUNT(*) AS category_ids,
+    COUNT(*) FILTER (
+        WHERE events_with_code = 0
+    ) AS ids_never_named,
+    COUNT(*) FILTER (
+        WHERE events_with_code BETWEEN 1 AND events - 1
+    ) AS ids_partly_named,
+    COUNT(*) FILTER (
+        WHERE distinct_codes > 1
+    ) AS ids_with_multiple_codes,
+    SUM(events) FILTER (
+        WHERE events_with_code = 0
+    ) AS events_in_unnamed_ids,
+    ROUND(
+        100.0 * SUM(events) FILTER (
+            WHERE events_with_code = 0
+        ) / SUM(events),
+        2
+    ) AS pct_events_unnamed
+FROM per_category;
