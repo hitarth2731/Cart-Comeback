@@ -3,18 +3,14 @@
 -- Phase 3 (Process): profile raw.events before cleaning.
 -- Sections: inventory, completeness, validity, uniqueness,
 --           cardinality, distribution.
--- Run each section on its own (highlight it in pgAdmin and press F5).
--- Sections 3 and 4 scan all ~110M rows and can take 5-15 minutes each.
--- Requires PostgreSQL 16+ (pg_input_is_valid).
 -- =====================================================================
 -- ---------------------------------------------------------------------
--- 0. Inventory: total rows, read from the load log (no table scan).
--- Row counts were reconciled against raw.events in Phase 2.
+-- 0. Inventory: How many rows are we working with?.
 -- ---------------------------------------------------------------------
 SELECT SUM(rows_loaded) AS total_rows
 FROM raw.load_log;
 -- ---------------------------------------------------------------------
--- 1. Completeness: missing values per column (NULL or empty string)
+-- 1. Completeness: What's missing, and in which columns?
 -- ---------------------------------------------------------------------
 SELECT COUNT(*) AS total_rows,
     COUNT(*) FILTER (
@@ -55,10 +51,7 @@ SELECT COUNT(*) AS total_rows,
     ) AS missing_user_session
 FROM raw.events;
 -- ---------------------------------------------------------------------
--- 2. Validity: can each present value be converted to its planned type?
--- pg_input_is_valid() returns true/false instead of raising an error,
--- so every cast below is guarded and a bad value can't crash the query.
--- NULLs are excluded here; they were counted in Section 1.
+-- 2. Validity: Do the values that are present make sense, and can they be converted to their proper types
 -- ---------------------------------------------------------------------
 SELECT -- Price -> NUMERIC
     COUNT(*) FILTER (
@@ -103,9 +96,7 @@ SELECT -- Price -> NUMERIC
     ) AS invalid_event_time
 FROM raw.events;
 -- ---------------------------------------------------------------------
--- 3. Uniqueness: exact duplicate rows (same values in every column)
--- source_file is excluded: a duplicate is the same event, whichever file it's in.
--- Heavy: groups ~110M rows by 9 columns and may use several GB of temp disk.
+-- 3. Uniqueness: Are any rows exact duplicates?
 -- ---------------------------------------------------------------------
 SELECT COUNT(*) AS duplicate_groups,
     SUM(copies - 1) AS extra_rows
@@ -135,10 +126,7 @@ SELECT COUNT(DISTINCT user_id) AS distinct_users,
     COUNT(DISTINCT brand) AS distinct_brands
 FROM raw.events;
 -- ---------------------------------------------------------------------
--- 5. Distribution: price spread by event type (valid prices only)
--- WHERE removes invalid prices before the cast runs.
--- Split by event_type because viewed prices and purchased prices
--- can differ, and the event mix is ~95% views.
+-- 5. Distribution: What does a typical price look like, how spread out are prices, and are there extreme outliers?
 -- ---------------------------------------------------------------------
 SELECT event_type,
     COUNT(*) AS events,
@@ -164,10 +152,8 @@ GROUP BY event_type
 ORDER BY event_type;
 -- ---------------------------------------------------------------------
 -- 6. Drill-downs: follow-up questions raised by Sections 1-5.
--- Section 2 found 0 invalid prices, so price::NUMERIC is safe from here on.
 -- ---------------------------------------------------------------------
--- 6A. Zero prices by event type
---     Zero-price purchases would distort revenue; zero-price views matter less.
+-- 6A. Which events have zero prices by event type
 SELECT event_type,
     COUNT(*) AS events,
     COUNT(*) FILTER (
@@ -182,9 +168,7 @@ SELECT event_type,
 FROM raw.events
 GROUP BY event_type
 ORDER BY event_type;
--- 6B. Duplicate rows by event type
---     Duplicated purchases inflate conversion and revenue.
---     Heavy: same grouping as Section 3 (5-15 minutes).
+-- 6B. Which events are duplicated?
 SELECT event_type,
     COUNT(*) AS duplicate_groups,
     SUM(copies - 1) AS extra_rows,
@@ -207,7 +191,6 @@ FROM (
 GROUP BY event_type
 ORDER BY extra_rows DESC;
 -- 6C. The rows with no session
---     Sessions are the analysis grain, so these rows can't be assigned to one.
 SELECT event_time,
     event_type,
     user_id,
@@ -218,8 +201,7 @@ FROM raw.events
 WHERE user_session IS NULL
     OR user_session = ''
 ORDER BY event_time;
--- 6D. Category names: how many category IDs never have a code,
---     and could missing codes be filled in from the same category_id?
+-- 6D. Can missing category names be recovered?
 WITH per_category AS (
     SELECT category_id,
         COUNT(*) AS events,
